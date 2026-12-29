@@ -1,0 +1,11 @@
+# Optional isolated ALIGNN inference worker (Python 3.12, Windows-tested)
+# Keep separate from the Streamlit application environment.
+ALIGNN==2026.11.2
+dgl==2.2.1
+torch==2.3.0
+torchdata==0.7.1
+numpy==1.26.4
+scipy==1.14.1
+pandas==2.2.3
+pymatgen>=2024.5
+requests>=2.31

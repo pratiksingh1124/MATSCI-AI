@@ -1,0 +1,11 @@
+streamlit>=1.57,<2
+pandas>=2.2,<3
+numpy>=1.26,<3
+plotly>=5.24,<7
+scikit-learn>=1.5,<2
+joblib>=1.4,<2
+mp-api>=0.45,<1
+pymatgen>=2025,<2027
+
+# Optional training-only dependencies (install separately before running models.training):
+# matbench>=0.6.2
