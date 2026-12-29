@@ -1,52 +1,99 @@
-<<<<<<< HEAD
 # MATSCI AI
 
-**AI-Assisted Materials Discovery for Next-Generation Energy, Memory and Display Technologies.** A responsive Streamlit research workspace with an explicit light/dark theme toggle, formula parsing, an interactive 118-element periodic table and formula builder, optional Materials Project lookups by formula or material ID, a model-gated bandgap workflow, a conceptual GST explorer, and source-aware comparisons.
+**AI-assisted materials discovery for next-generation energy, memory and display technologies.**
 
-## Run locally
+**[Live demo](https://matsci-ai.streamlit.app/)**
+
+MATSCI AI is a research workspace for exploring materials: analyze a chemical formula, build one from the periodic table, compare materials, estimate bandgaps and see how phase-change memory works. Sourced reference values and computed estimates are labelled, and missing data is shown as unavailable rather than guessed.
+
+![Material Analyzer showing the composition of Ge2Sb2Te5](docs/screenshots/analyzer.png)
+
+## Features
+
+| Workspace | What you can do |
+|---|---|
+| **Material Analyzer** | Parse formulas (including nested groups), see elemental composition and query Materials Project |
+| **Interactive Periodic Table** | Explore all 118 elements, build a formula, and get its formula mass and mass percentages |
+| **AI Bandgap Predictor** | Estimate the bandgap of a crystal structure you select (needs [extra setup](#structure-based-predictor-alignn)) |
+| **Memory Materials** | Switch between amorphous and crystalline states in a conceptual GST model |
+| **Material Comparison** | Compare formulas or `mp-...` material IDs on a shared sourced property |
+
+## Screenshots
+
+### Material Comparison
+![Comparison of GaN, ZnO and GaAs with a formation energy chart](docs/screenshots/comparison.png)
+
+### AI Bandgap Predictor
+![ALIGNN bandgap estimate for a selected silicon structure](docs/screenshots/predictor.png)
+
+## Built with
+
+Python, Streamlit, pymatgen, the Materials Project API and NIST ALIGNN.
+
+## Quick start
 
 ```bash
+git clone https://github.com/pratiksingh1124/MATSCI-AI.git
+cd MATSCI-AI
+
 python -m venv .venv
-# Windows: .venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
+# Windows:      .venv\Scripts\activate
+# macOS/Linux:  source .venv/bin/activate
+
 python -m pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Without credentials, the analyzer and app still work; externally sourced numeric properties remain unavailable. For optional Materials Project lookups, add an API key to `.streamlit/secrets.toml`:
+No API key is needed to start the app.
+
+### Materials Project lookups (optional)
+
+Add your API key to `.streamlit/secrets.toml`, or set it as an environment variable named `MP_API_KEY`:
 
 ```toml
 MP_API_KEY = "your-key"
 ```
 
-Do not commit secrets. `MP_API_KEY` can also be set as an environment variable. A Materials Project result is computed database data, not an experimental measurement. Formula queries can return multiple structures; the Analyzer lets you choose a candidate. The Comparison workspace accepts formulae and `mp-...` material IDs, and preserves missing values as unavailable rather than converting them to zero. API errors are sanitized before display.
+> **Never commit your API key.**
 
-The Analyzer includes curated 300 K reference gaps for Si (1.12 eV, indirect), Ge (0.661 eV, indirect), GaAs (1.424 eV, direct), and wurtzite GaN (3.39 eV, direct), sourced from the [Ioffe NSM Archive](https://www.ioffe.ru/SVA/NSM/). These reference values, phase labels and temperature are shown separately from Materials Project computed band gaps. Elemental silicon also has a separately labeled reference density (2.329 g/cm³, [Particle Data Group](https://pdg.lbl.gov/2026/AtomicNuclearProperties/HTML/silicon_Si.html)) and melting point (1414 °C; 1687 K from the installed [`pymatgen` elemental dataset](https://github.com/materialsproject/pymatgen/blob/master/src/pymatgen/core/periodic_table.json.gz), rounded after conversion; the dataset does not specify measurement conditions). These elemental values are not assigned to silicon compounds or individual Materials Project structures. A valid formula outside the curated reference-profile catalog remains composition-analyzable, but no reference property or application is inferred for it.
+Materials Project results are **computed** database values, not experimental measurements. A formula can match several structures, so the Analyzer lets you choose one. API errors are sanitized before display.
 
-## Periodic table and formula builder
+## Bandgap prediction
 
-The **Interactive Periodic Table** workspace displays all 118 elements in the conventional main table with detached lanthanide and actinide rows. Element names, atomic numbers, atomic masses, groups, periods, classifications and electron configurations come from the installed `pymatgen` periodic-table dataset; room-temperature phase is shown only when the local element data supports a classification. Formula mass and elemental mass percentages are calculations from parsed stoichiometry and those atomic masses (not measured material properties). The builder sends its formula to the existing Material Analyzer.
+Both predictors are optional. Their outputs are computational estimates, not experimental observations.
 
-## Genuine bandgap model
+### Composition-based model
 
-The repository intentionally does **not** bundle a trained model. The predictor is disabled until a real artifact exists; it never substitutes hard-coded predictions. To build the artifact yourself:
+No trained model is bundled. This predictor stays disabled until you build one, and never substitutes hard-coded values.
 
-1. Review Matbench's dataset and use terms: https://matbench.materialsproject.org/ and https://figshare.com/articles/dataset/expt_gap/9765779
-2. In a clean environment, install the optional trainer dependency (and the app requirements): `python -m pip install matbench>=0.6.2`
-3. Run `python -m models.training` from the repository root.
-4. Review the generated `models/bandgap_model.json` (dataset, feature schema, validation metric and SHA-256) and artifact size/provenance before distributing. Keep the joblib artifact and metadata together. Both files are no longer ignored by Git; to enable inference on Streamlit Community Cloud, include both reviewed files in the deployed repository (do not include API keys).
+<details>
+<summary><b>How to train it</b></summary>
 
-The trainer is composition-only and uses elemental fractions over the periodic table with an ExtraTrees regression model. Its benchmark score is a dataset-level cross-validation estimate, not per-formula confidence. Composition does not encode crystal structure, phase, synthesis history, or measurement conditions. Out-of-domain formulas can be unreliable. Never describe a computed estimate as an experimental observation.
+1. Review the [Matbench](https://matbench.materialsproject.org/) terms and the [`expt_gap` dataset](https://figshare.com/articles/dataset/expt_gap/9765779).
+2. In a clean environment, install the dependencies:
+   ```bash
+   python -m pip install -r requirements.txt "matbench>=0.6.2"
+   ```
+3. Train from the repository root:
+   ```bash
+   python -m models.training
+   ```
+4. Review `models/bandgap_model.json` (dataset, feature schema, validation metric and SHA-256) and the model's size and provenance before distributing it.
 
-### Structure-based pretrained predictor
+Keep the joblib model and its metadata file together. To enable predictions on Streamlit Community Cloud, include both reviewed files in the deployed repository.
 
-The Predictor workspace uses the publicly downloadable NIST ALIGNN checkpoint `jv_optb88vdw_bandgap_alignn` when its isolated inference environment is installed. The checkpoint files are hosted on Figshare (article DOI `10.6084/m9.figshare.17005681.v9`); the article's current metadata does not specify a checkpoint/data license, so do not redistribute the weights without resolving those terms. The ALIGNN software repository itself carries a NIST public-service software license. The predictor accepts an explicitly selected Materials Project structure and reports an OptB88vdW JARVIS-DFT bandgap estimate. This checkpoint has one fidelity; it does not offer the PBE/GLLB-SC/HSE/SCAN choices of MatGL's multi-fidelity MEGNet model. The interface labels the prediction as computational, shows the selected and returned MP IDs, formula, site count, checkpoint and fidelity, and does not claim that it is an experimental measurement. ALIGNN reports a dataset-level MAE of 0.14 eV for this task; that is not a per-structure uncertainty. Existing Ioffe reference values remain separate in the Material Analyzer and Comparison workspaces.
+</details>
 
-The named MatGL MEGNet checkpoint could not be downloaded through MatGL 4.2.0's supported loader: Hugging Face returned HTTP 401 Unauthorized. The app therefore uses the independently verified ALIGNN fallback rather than presenting MEGNet as available.
+**Limitations:** the model is an ExtraTrees regressor that uses only elemental fractions. It does not know crystal structure, phase, synthesis history or measurement conditions. Its score is a dataset-level cross-validation estimate, not a per-formula confidence, and unfamiliar formulas can give unreliable results.
 
-#### Optional local setup (separate from the app environment)
+### Structure-based predictor (ALIGNN)
 
-The structural worker runs in a separate Python 3.12 environment so its PyTorch/DGL dependencies do not change the main Streamlit environment:
+Uses the NIST ALIGNN checkpoint `jv_optb88vdw_bandgap_alignn` to estimate the OptB88vdW (JARVIS-DFT) bandgap of a Materials Project structure that you select. The reported dataset-level MAE is 0.14 eV, which is not a per-structure uncertainty.
+
+<details>
+<summary><b>Local setup (Windows PowerShell)</b></summary>
+
+The predictor runs in its own Python 3.12 environment, so PyTorch and DGL don't affect the main app:
 
 ```powershell
 uv python install 3.12
@@ -54,33 +101,54 @@ uv venv .venv-predictor312 --python 3.12
 uv pip install --python .venv-predictor312/Scripts/python.exe -r requirements-structural.txt
 ```
 
-Use an existing `MP_API_KEY` in `.streamlit/secrets.toml` or the `MP_API_KEY` environment variable. The worker passes it only to the Materials Project HTTPS request and never prints it. Formula search may return multiple structures; select the exact candidate before inference. The checkpoint and its dependencies are downloaded to the user's local cache on first inference. The worker's local `.venv-predictor312` is not part of a deployment package; a deployed app needs a separately provisioned isolated worker path and should remain unavailable until that runtime has been configured and tested.
+- Requires `MP_API_KEY`. The key is sent only to Materials Project over HTTPS and is never printed.
+- The checkpoint downloads to your local cache on first use.
+- A deployed app needs its own separately set up worker environment. Until then, the predictor should remain unavailable.
 
-## GST memory explorer
+</details>
 
-The amorphous/crystalline switch changes the schematic, explanatory state and a normalized illustrative resistance comparison. The bars are dimensionless teaching indices—not experimental resistance values or a universal device ratio. Atom positions and connections are illustrative, not crystallographic coordinates or atomistic simulation. Switching explanations are qualitative because device behavior depends on geometry, interfaces, pulse shape and operating conditions. ReRAM is introduced as a distinct resistance-based mechanism.
+<details>
+<summary><b>Checkpoint licensing and model choice</b></summary>
 
-## Data and limitations
+The checkpoint is hosted on Figshare (DOI `10.6084/m9.figshare.17005681.v9`). Its metadata does not specify a checkpoint or data license, so **do not redistribute the weights** without resolving the terms. The ALIGNN software has its own NIST public-service software license.
 
-- Formula parsing validates element symbols and atom counts, including nested groups. It does not encode oxidation state, isotopes, charge, or structure.
-- Curated application context is qualitative and is not an exhaustive or authoritative material-use database.
-- Materials Project lookups are optional and require a key. If credentials, network access, or a record are unavailable, values are labeled unavailable instead of guessed.
-- Comparisons chart a shared sourced numeric property only; a missing value is never treated as zero.
+The MatGL MEGNet checkpoint was the original choice, but MatGL 4.2.0's loader received HTTP 401 from Hugging Face, so ALIGNN is used instead. ALIGNN offers a single fidelity, not MEGNet's PBE/GLLB-SC/HSE/SCAN options.
 
-## Deploy on Streamlit Community Cloud
+</details>
 
-1. Push this repository to a GitHub repository.
-2. In Community Cloud, create an app and select `app.py` as the entry point.
-3. Add `MP_API_KEY` under app **Settings → Secrets** only if you want optional Materials Project queries.
-4. Deploy. The app starts without network access for model loading and without a model artifact; the predictor remains clearly unavailable unless you have generated and reviewed the artifact.
+## Data sources
 
-## Checks
+Reference values are shown separately from computed Materials Project values.
+
+| Material | Band gap at 300 K | Type |
+|---|---|---|
+| Si | 1.12 eV | Indirect |
+| Ge | 0.661 eV | Indirect |
+| GaAs | 1.424 eV | Direct |
+| GaN (wurtzite) | 3.39 eV | Direct |
+
+Source: [Ioffe NSM Archive](https://www.ioffe.ru/SVA/NSM/)
+
+- **Silicon density:** 2.329 g/cm³ ([Particle Data Group](https://pdg.lbl.gov/2026/AtomicNuclearProperties/HTML/silicon_Si.html))
+- **Silicon melting point:** 1414 °C, rounded from 1687 K in the [`pymatgen` elemental dataset](https://github.com/materialsproject/pymatgen/blob/master/src/pymatgen/core/periodic_table.json.gz), which does not specify measurement conditions
+- **Periodic table data:** `pymatgen`
+
+Silicon's elemental values are not applied to its compounds or to individual Materials Project structures.
+
+## Limitations
+
+- Formula parsing does not encode oxidation state, isotopes, charge or structure.
+- Application context is qualitative and not exhaustive.
+- Formulas outside the curated catalog can be analyzed by composition, but no reference property or application is inferred.
+- The GST explorer is a **teaching illustration**. Its resistance bars are dimensionless, and its atom positions are not crystallographic or simulated. ReRAM is introduced as a separate mechanism.
+
+## Deployment
+
+The live demo is hosted on Streamlit Community Cloud. To host your own copy, use `app.py` as the entry point and optionally add `MP_API_KEY` to the app's secrets.
+
+## Running tests
 
 ```bash
 python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
-=======
-# MATSCI-AI
-AI-assisted materials discovery and bandgap prediction using machine learning.
->>>>>>> fbfee9f57cefede8d3133b25af023b290a484325
