@@ -152,3 +152,6 @@ The live demo is hosted on Streamlit Community Cloud. To host your own copy, use
 python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
+## License
+
+The code in this repository is released under the [MIT License](LICENSE). Third-party data, models and checkpoints remain under their own terms.
