@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # MATSCI AI
 
 **AI-Assisted Materials Discovery for Next-Generation Energy, Memory and Display Technologies.** A responsive Streamlit research workspace with an explicit light/dark theme toggle, formula parsing, an interactive 118-element periodic table and formula builder, optional Materials Project lookups by formula or material ID, a model-gated bandgap workflow, a conceptual GST explorer, and source-aware comparisons.
@@ -79,3 +80,7 @@ The amorphous/crystalline switch changes the schematic, explanatory state and a 
 python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
+=======
+# MATSCI-AI
+AI-assisted materials discovery and bandgap prediction using machine learning.
+>>>>>>> fbfee9f57cefede8d3133b25af023b290a484325
